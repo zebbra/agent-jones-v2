@@ -34,7 +34,9 @@ class SNMPmgr():
                bulk=20,
                none=True,
                rw=False,
-               community_format='{}'):
+               community_format='{}',
+               contextname=None,
+               credentials=None):
         """Create a new SNMP manager.
 
             :param devicename: The hostname or IP address of the agent to
@@ -72,8 +74,9 @@ class SNMPmgr():
         if cache is None:
             cache = self.app.config['SNMP_CACHE']
 
-        # get credentials and connection info for this device
-        credentials = self.credmgr.get_credentials(devicename)
+        # get credentials and connection info for this device (unless the caller already has them)
+        if credentials is None:
+            credentials = self.credmgr.get_credentials(devicename)
 
         # if SNMP V2, read-only or read-write ?
         if rw:
@@ -95,6 +98,7 @@ class SNMPmgr():
             m = M(host=devicename,
                   community=community,
                   version=credentials['snmp_version'],
+                  contextname=contextname,
                   secname=credentials['secname'],
                   authprotocol=credentials['authprotocol'],
                   authpassword=credentials['authpassword'],

@@ -1737,6 +1737,10 @@ class MacAPI(Resource):
             % (devicename, vlan_numbers)
         )
 
+        # fetch the credentials once, used for every VLAN below
+        credentials = credmgr.get_credentials(devicename)
+        snmp_v3 = bool(credentials) and str(credentials.get('snmp_version')) == '3'
+
         # now loop across every VLAN
         macs = {}
         total_mac_entries = 0
@@ -1775,9 +1779,16 @@ class MacAPI(Resource):
                     "fn=MacAPI/get_macs_from_device : %s : requesting a SNMP manager"
                     % (devicename)
                 )
-                lm, errors = snimpy.create(
-                    devicename=devicename, community_format="{}@%s" % vlan_nr
-                )
+                # SNMPv3 has no community: Cisco serves the per-VLAN bridge MIB in the context "vlan-<nr>"
+                # (the switch needs "context vlan- match prefix" on the SNMP group)
+                if snmp_v3:
+                    lm, errors = snimpy.create(
+                        devicename=devicename, contextname="vlan-%s" % vlan_nr, credentials=credentials
+                    )
+                else:
+                    lm, errors = snimpy.create(
+                        devicename=devicename, community_format="{}@%s" % vlan_nr, credentials=credentials
+                    )
 
                 if lm is None:
                     return errst.status("ERROR_SNMP_MGR", errors), 200
