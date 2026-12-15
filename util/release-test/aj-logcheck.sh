@@ -14,7 +14,9 @@ cd "$dir" || exit 1
 
 echo "== replicas"
 docker compose ps --format '{{.Name}} {{.Image}} {{.Status}}' 2>/dev/null
-containers=$(docker compose ps --format '{{.Name}}' 2>/dev/null | grep agent-jones)
+# only the agent-jones service (not traefik-agent-jones, whose name also contains "agent-jones")
+containers=$(docker compose ps --format '{{.Name}}' agent-jones 2>/dev/null)
+[ -z "$containers" ] && { echo "no agent-jones containers found in $dir"; exit 1; }
 
 echo "== tracebacks / skipped ARP entries per replica"
 for c in $containers; do
@@ -27,9 +29,9 @@ for c in $containers; do
   docker exec "$c" grep -iE "error|traceback" /var/log/aj/aj.log | awk -F' - ' '{print $4}' | sed 's/ *$//' | grep . | sort | uniq -c
 done
 
-echo "== ERROR lines"
+echo "== ERROR lines (prefix = replica number)"
 for c in $containers; do
-  docker exec "$c" grep " - ERROR" /var/log/aj/aj.log | cut -c1-220
+  docker exec "$c" grep " - ERROR" /var/log/aj/aj.log | cut -c1-200 | sed "s/^/${c##*-}: /"
 done
 
 echo "== last requests (should be recent)"
