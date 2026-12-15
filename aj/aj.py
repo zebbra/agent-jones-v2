@@ -40,6 +40,10 @@ import os
 import sys
 import configparser
 import netaddr
+import struct
+
+# what netaddr raises for a MAC it cannot parse (e.g. empty, from an incomplete ARP entry)
+BAD_MAC_ERRORS = (netaddr.AddrFormatError, struct.error, ValueError, TypeError)
 from subprocess import Popen, PIPE, STDOUT
 import socket
 import logging
@@ -2252,7 +2256,15 @@ class ARPAPI(Resource):
                 ) = index
                 entry = {}
                 entry["ifindex"] = ipNetToPhysicalIfIndex
-                entry["mac"] = str(netaddr.EUI(str(value)))
+                try:
+                    entry["mac"] = str(netaddr.EUI(str(value)))
+                except BAD_MAC_ERRORS as e:
+                    # incomplete ARP entry (no MAC yet) or unusual format: skip it, keep the others
+                    logger.warning(
+                        "fn=ARPAPI/get_arp_from_device : %s : skipping ARP entry %s with invalid MAC %r : %s"
+                        % (devicename, index, str(value), e)
+                    )
+                    continue
                 entry["ip"] = util.convert_ip_from_snmp_format(
                     ipNetToPhysicalNetAddressType, ipNetToPhysicalNetAddress
                 )
@@ -2300,9 +2312,17 @@ class ARPAPI(Resource):
                 ipNetToMediaIfIndex, ipNetToMediaNetAddress = index
                 entry = {}
                 entry["ifindex"] = ipNetToMediaIfIndex
-                entry["mac"] = str(
-                    netaddr.EUI(netaddr.strategy.eui48.packed_to_int(value))
-                )
+                try:
+                    entry["mac"] = str(
+                        netaddr.EUI(netaddr.strategy.eui48.packed_to_int(value))
+                    )
+                except BAD_MAC_ERRORS as e:
+                    # incomplete ARP entry (no MAC yet) or not a 6-byte MAC: skip it, keep the others
+                    logger.warning(
+                        "fn=ARPAPI/get_arp_from_device : %s : skipping ARP entry %s with invalid MAC %r : %s"
+                        % (devicename, index, value, e)
+                    )
+                    continue
                 entry["ip"] = str(ipNetToMediaNetAddress)
                 arps.append(entry)
                 i += 1
