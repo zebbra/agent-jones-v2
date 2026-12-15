@@ -7,7 +7,11 @@ Author : Ch. Bueche
 
 '''
 
+import logging
 import socket
+
+# same naming as the other modules (aj.snmpmgr, aj.qos, ...): logs go to the aj log file
+logger = logging.getLogger('aj.utils')
 
 # -----------------------------------------------------------------------------------
 
