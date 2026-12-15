@@ -1,5 +1,5 @@
-# FROM python:3.11.10
-FROM rockylinux:9.3
+# FROM python:3.11.18
+FROM rockylinux:9.9
 WORKDIR /usr/src/app
 USER root
 
@@ -14,9 +14,9 @@ RUN dnf install -y \
       net-snmp-devel \ 
       net-snmp-libs
 
-RUN wget https://www.python.org/ftp/python/3.11.10/Python-3.11.10.tgz \
-    && tar xzf Python-3.11.10.tgz \
-    && cd Python-3.11.10 \
+RUN wget https://www.python.org/ftp/python/3.11.18/Python-3.11.18.tgz \
+    && tar xzf Python-3.11.18.tgz \
+    && cd Python-3.11.18 \
     && ./configure --enable-optimizations --disable-test-modules \
     && make -j$(nproc) build_all \
     && make altinstall
